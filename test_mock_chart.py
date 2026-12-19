@@ -1,77 +1,59 @@
-import time
+#!/usr/bin/env python3
+"""
+test_mock_chart.py —— 不联网、不打补丁，直接把假数据喂给 render()。
+输出到 mock_out/（建议加入 .gitignore，避免被 git add -A 提交）。
+"""
 import random
+import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
-# 导入你原有的脚本
-import make_star_chart
+import make_star_chart as m
 
-def mock_fetch_stargazers(repo, token):
-    """
-    假数据生成引擎，根据 repo 名称的关键字返回特定形态的 Star 数据
-    """
-    print(f"⟳ [Mock] 正在生成极限数据: {repo}")
-    time.sleep(0.05)
-    dates = []
-    
-    # 1. ZERO - 全部 0 stars
-    if "zero" in repo:
-        return []
-        
-    # 2. SINGLE - 只有 1 star
-    elif "single" in repo:
-        return [datetime(2023, 5, 1)]
-        
-    # 5. LONG - 跨多年 (2015 - 2026)
-    elif "long" in repo:
-        base_date = datetime(2015, 1, 1)
-        for _ in range(150):
-            # 随机散布在 10 年（3650天）内
-            dates.append(base_date + timedelta(days=random.randint(0, 3650)))
-            
-    # 3. NORMAL - 普通稳步增长
-    else:
-        base_date = datetime(2023, 1, 1)
-        for _ in range(random.randint(20, 100)):
-            # 随机散布在 1 年内
-            dates.append(base_date + timedelta(days=random.randint(0, 365)))
-            
-    return sorted(dates)
+OUT = Path("mock_out")
+OUT.mkdir(exist_ok=True)
+NOW = datetime(2026, 12, 20)
+rng = random.Random(42)  # 固定种子：每次生成同样的图，便于对比
 
-# 狸猫换太子，拦截原代码的网络请求
-make_star_chart.fetch_stargazers = mock_fetch_stargazers
+
+def scatter(n, start, days):
+    return sorted(start + timedelta(days=rng.randint(0, days)) for _ in range(n))
+
+
+SCENARIOS = {
+    "1_zero":          {"zero-1": [], "zero-2": []},
+    "2_single_star":   {"single": [datetime(2023, 5, 1)]},
+    "3_normal":        {"normal": scatter(60, datetime(2023, 1, 1), 365)},
+    "4_multi_30":      {f"repo-{i:02d}": scatter(rng.choice([0, 0, 0, 1, 2, 5, 12]),
+                                                  datetime(2025, 6, 1), 400)
+                        for i in range(1, 31)},
+    "5_long_10y":      {"long": scatter(150, datetime(2015, 1, 1), 3650)},
+    "6_same_day":      {"a": [datetime(2026, 12, 19, 10)] * 3,
+                        "b": [datetime(2026, 12, 19, 11)]},
+    "7_real_like":     {"BeautyFetcher": [datetime(2026, 9, 28)],
+                        "DivinationMaster": [datetime(2026, 11, 18)],
+                        **{f"zero-{i}": [] for i in range(14)}},
+}
+
+
+def test_render():
+    for name, snap in SCENARIOS.items():
+        out = m.render(f"Mock {name}", snap, OUT / f"mock_{name}.png", now=NOW)
+        assert out.stat().st_size > 5_000, f"{name}: 图片异常小"
+
+
+def test_inject():
+    text = "a\n<!-- START_X -->\nold\n<!-- END_X -->\nb"
+    new = m.inject_readme(text, "X", "x.png")
+    assert "old" not in new and "![Star History Chart](./x.png)" in new
+    assert "<!-- START_X -->" in new and "<!-- END_X -->" in new  # 锚点保留
+    assert m.inject_readme(new, "X", "y.png").count("![Star") == 1  # 幂等，不叠加
+    assert m.inject_readme(text, "NOPE", "x.png") is None
+
 
 if __name__ == "__main__":
-    print("➚ 开始执行多维度 UI 极限测试...\n")
-    
-    # 测试 1: ZERO - 0 Star 项目测试
-    make_star_chart.generate_dark_chart(
-        repos=["zero-project-1", "zero-project-2"],
-        title="Mock Zero", output_file="mock_1_zero.png", token="fake"
-    )
-    
-    # 测试 2: SINGLE - 仅 1 Star 项目测试
-    make_star_chart.generate_dark_chart(
-        repos=["single-star-project"],
-        title="Mock Single", output_file="mock_2_single.png", token="fake"
-    )
-    
-    # 测试 3: NORMAL - 普通单项目测试
-    make_star_chart.generate_dark_chart(
-        repos=["normal-project"],
-        title="Mock Normal", output_file="mock_3_normal.png", token="fake"
-    )
-    
-    # 测试 4: MULTI - 极端多项目测试 (模拟 30 个项目撑爆 UI 的场景)
-    many_repos = [f"repo-{i:02d}" for i in range(1, 31)]
-    make_star_chart.generate_dark_chart(
-        repos=many_repos,
-        title="Mock Multi (UI Overflow Test)", output_file="mock_4_multi_extreme.png", token="fake"
-    )
-    
-    # 测试 5: LONG - 跨长达 10 年的时间轴测试，看 X 轴文字是否会重叠糊掉
-    make_star_chart.generate_dark_chart(
-        repos=["long-history-project"],
-        title="Mock Long Years", output_file="mock_5_long.png", token="fake"
-    )
-    
-    print("\n✓ 测试完毕！请查看生成的 5 张 mock_*.png 图片。")
+    print("➚ 开始 UI 极限测试...\n")
+    test_inject()
+    test_render()
+    print(f"\n✓ 全部通过，图片在 {OUT}/")
+    sys.exit(0)
