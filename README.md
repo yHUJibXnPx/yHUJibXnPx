@@ -4,7 +4,7 @@
 ![Watchers](https://img.shields.io/github/watchers/yHUJibXnPx/yHUJibXnPx) ![Stars](https://img.shields.io/github/stars/yHUJibXnPx/yHUJibXnPx) ![Forks](https://img.shields.io/github/forks/yHUJibXnPx/yHUJibXnPx) ![Vistors](https://visitor-badge.laobi.icu/badge?page_id=yHUJibXnPx.yHUJibXnPx) ![LICENSE](https://img.shields.io/badge/license-MIT-green.svg)
 
 <!-- START_STAR_HISTORY_SELF -->
-![Star History Chart](./star_history_self.png)
+![Dashboard](./star_history_self.png)
 <!-- END_STAR_HISTORY_SELF -->
 
 ### 目录结构
@@ -18,7 +18,7 @@
 
 ### General Repositories
 <!-- START_STAR_HISTORY_ALL -->
-![Star History Chart](./star_history_all.png)
+![Dashboard](./star_history_all.png)
 <!-- END_STAR_HISTORY_ALL -->
 
 | 项目名称 | Visits | Stars | Forks | Issues | Last Commit | Packages |
